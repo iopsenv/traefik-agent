@@ -34,6 +34,7 @@ services:
       #- --accesslog.filepath=/var/log/traefik/access.log
       - --ping=true
       - --ping.entryPoint=websecure
+      - --ping.manualRouting=true   # only the mTLS-protected label router serves /ping
 # ---------- Entrypoints ----------
       - "--entryPoints.websecure.address=:${TRAEFIK_ENTRYPOINT_PORT:-8081}"
 # ---------- Trust traefik main forwarded headers ----------
@@ -41,7 +42,7 @@ services:
 # ---------- Providers ----------
       - --providers.docker=true
       - --providers.docker.exposedByDefault=false
-      - --providers.docker.network=traefik
+      - --providers.docker.network=${TRAEFIK_BRIDGE:?set TRAEFIK_BRIDGE}
       - --providers.file.directory=/etc/traefik/dynamic
       - --providers.file.watch=true
 # ---------- Define the Resolver the router is looking for (needed by mTLS) ----------
