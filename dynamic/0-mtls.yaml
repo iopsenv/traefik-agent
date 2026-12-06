@@ -1,0 +1,7 @@
+tls:
+  options:
+    mtls-agent:
+      clientAuth:
+        caFiles:
+          - /etc/traefik/dynamic/certs/local-ca.crt
+        clientAuthType: RequireAndVerifyClientCert

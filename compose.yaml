@@ -1,0 +1,80 @@
+name: x-traefik-agent
+
+networks:
+  traefik:
+    external: true
+    name: ${TRAEFIK_BRIDGE:?set TRAEFIK_BRIDGE}
+
+services:
+  x_traefik_agent:
+    image: traefik:latest
+    container_name: x-traefik-agent
+    restart: "always"
+    networks: [traefik]
+    ports: 
+      - "${TRAEFIK_AGENT_IP:-0.0.0.0}:${TRAEFIK_AGENT_PORT:?set TRAEFIK_AGENT_PORT}:${TRAEFIK_ENTRYPOINT_PORT:-8081}"
+    environment:
+      TZ: Europe/Bucharest
+      CLOUDFLARE_DNS_API_TOKEN: ${CF_API_TOKEN:?set CF_API_TOKEN}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${TRAEFIK_DYNAMIC_DIR:?set TRAEFIK_DYNAMIC_DIR}:/etc/traefik/dynamic:ro
+      - ${TRAEFIK_ACME_DIR:?set TRAEFIK_ACME_DIR}:/acme
+      
+    command:
+# ---------- General ----------
+      - --api.dashboard=true
+      - --api.insecure=false
+      - --log.level=WARN
+      #- --log.format=json
+      #- --log.filepath=/dev/stdout
+      #- --log.filepath=/var/log/traefik/traefik.log
+      #- --accesslog=true
+      #- --accesslog.format=json
+      #- --accesslog.filepath=/var/log/traefik/access.log
+      - --ping=true
+      - --ping.entryPoint=websecure
+# ---------- Entrypoints ----------
+      - "--entryPoints.websecure.address=:${TRAEFIK_ENTRYPOINT_PORT:-8081}"
+# ---------- Trust traefik main forwarded headers ----------
+      - "--entryPoints.websecure.forwardedHeaders.trustedIPs=${TRAEFIK_MAIN_TRUSTED_IPS:?set TRAEFIK_MAIN_TRUSTED_IPS}"
+# ---------- Providers ----------
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+      - --providers.docker.network=traefik
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --providers.file.watch=true
+# ---------- Define the Resolver the router is looking for (needed by mTLS) ----------
+      - "--certificatesresolvers.cloudflare.acme.email=${CF_USER_EMAIL:?set CF_USER_EMAIL}"
+      - --certificatesresolvers.cloudflare.acme.storage=/acme/acme.json
+      - --certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare
+      - --certificatesresolvers.cloudflare.acme.dnschallenge.propagation.delaybeforechecks=30s
+      - --certificatesresolvers.cloudflare.acme.dnschallenge.resolvers=1.1.1.1:53,8.8.8.8:53
+# ---------- ✅ Valid serversTransport timeouts (tune as you like) ----------
+      - --serverstransport.forwardingtimeouts.dialtimeout=30s
+      - --serverstransport.forwardingtimeouts.responseheadertimeout=10s
+      - --serverstransport.forwardingtimeouts.idleconntimeout=60s
+#      - --serverstransport.forwardingtimeouts.readidletimeout=5s
+#      - --serverstransport.forwardingtimeouts.pingtimeout=15s
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_BRIDGE:?set TRAEFIK_BRIDGE}"
+      # ---------- traefik router to internal /dashboard ---------- #
+      - "traefik.http.routers.x_traefik_agent.rule=Host(`${TRAEFIK_AGENT_HOSTNAME:?set TRAEFIK_AGENT_HOSTNAME}`) && PathPrefix(`${TRAEFIK_AGENT_DASH_PREFIX:?set TRAEFIK_AGENT_DASH_PREFIX}`)"
+      - "traefik.http.middlewares.x_traefik_agent_dash_prefix-strip.stripprefix.prefixes=${TRAEFIK_AGENT_DASH_PREFIX:?set TRAEFIK_AGENT_DASH_PREFIX}"
+      - "traefik.http.routers.x_traefik_agent.middlewares=x_traefik_agent_dash_prefix-strip@docker"
+      - traefik.http.routers.x_traefik_agent.entrypoints=websecure
+      - traefik.http.routers.x_traefik_agent.tls=true
+      - traefik.http.routers.x_traefik_agent.tls.certresolver=cloudflare
+      - traefik.http.routers.x_traefik_agent.tls.options=mtls-agent@file
+      # ---------- traefik service to internal /dashboard ---------- #
+      - traefik.http.routers.x_traefik_agent.service=api@internal
+      # ---------- traefik router to health check /ping ---------- #
+      - "traefik.http.routers.x_traefik_agent_ping.rule=Host(`${TRAEFIK_AGENT_HOSTNAME:?set TRAEFIK_AGENT_HOSTNAME}`) && PathPrefix(`/ping`)"
+      - traefik.http.routers.x_traefik_agent_ping.entrypoints=websecure
+      - traefik.http.routers.x_traefik_agent_ping.tls=true
+      - traefik.http.routers.x_traefik_agent_ping.tls.certresolver=cloudflare
+      - traefik.http.routers.x_traefik_agent_ping.tls.options=mtls-agent@file
+      # ---------- traefik service to internal /ping ---------- #
+      - traefik.http.routers.x_traefik_agent_ping.service=ping@internal

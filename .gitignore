@@ -1,0 +1,17 @@
+.env
+*.env
+.DS_Store
+
+# Ignore everything inside acme, except .gitkeep
+acme/*
+!acme/.gitkeep
+
+# Ignore everything inside dynamic, except .gitkeep and the certs folder
+dynamic/*
+!dynamic/.gitkeep
+!dynamic/certs/
+
+# Ignore everything inside dynamic/certs, except .gitkeep
+dynamic/certs/*
+!dynamic/certs/.gitkeep
+!dynamic/0-mtls.yaml
