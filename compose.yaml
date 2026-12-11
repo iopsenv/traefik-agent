@@ -37,6 +37,18 @@ services:
       - --ping.manualRouting=true   # only the mTLS-protected label router serves /ping
 # ---------- Entrypoints ----------
       - "--entryPoints.websecure.address=:${TRAEFIK_ENTRYPOINT_PORT:-8081}"
+      - "--entrypoints.websecure.http.aliasHeadersStrategy=delete"
+      - "--entrypoints.websecure.http.encodedCharacters=true"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedSlash=false"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedBackSlash=false"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedNullCharacter=false"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedSemicolon=false"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedPercent=false"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedQuestionMark=false"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedHash=false"
+      - "--entrypoints.websecure.transport.respondingTimeouts.readTimeout=0"
+      - "--entrypoints.websecure.transport.respondingTimeouts.writeTimeout=0"
+      - "--entrypoints.websecure.transport.respondingTimeouts.idleTimeout=0"     
 # ---------- Trust traefik main forwarded headers ----------
       - "--entryPoints.websecure.forwardedHeaders.trustedIPs=${TRAEFIK_MAIN_TRUSTED_IPS:?set TRAEFIK_MAIN_TRUSTED_IPS}"
 # ---------- Providers ----------

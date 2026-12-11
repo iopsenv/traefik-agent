@@ -14,4 +14,4 @@ dynamic/*
 # Ignore everything inside dynamic/certs, except .gitkeep
 dynamic/certs/*
 !dynamic/certs/.gitkeep
-!dynamic/0-mtls.yaml
+!dynamic/_tls-mtls-options.yaml

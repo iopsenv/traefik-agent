@@ -1,0 +1,22 @@
+tls:
+  options:
+    mtls-agent:
+      minVersion: VersionTLS13
+      curvePreferences:
+        # Post-Quantum
+        - X25519MLKEM768
+        - SecP256r1MLKEM768
+        - SecP384r1MLKEM1024
+      clientAuth:
+        caFiles:
+          - /etc/traefik/dynamic/certs/local-ca.crt
+        clientAuthType: RequireAndVerifyClientCert
+    default:
+      minVersion: VersionTLS13
+      curvePreferences:
+        # Post-Quantum
+        - X25519MLKEM768
+        - SecP256r1MLKEM768
+        - SecP384r1MLKEM1024
+        # Classical fallback
+        - X25519
